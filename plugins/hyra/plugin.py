@@ -856,7 +856,7 @@ class PDFGenerator:
             ("FONTNAME",      (0, 0), (-1, -1), "Helvetica-Bold"),
             ("FONTSIZE",      (0, 0), (-1, -1), 8),
             ("BACKGROUND",    (0, 0), (-1, -1), colors.Color(0.93, 0.93, 0.93)),
-            ("BOX",           (0, 0), (-1, -1), 1, colors.Color(0.7, 0.7, 0.7)),
+            ("BOX",           (0, 0), (-1, -1), 1.2, colors.black),
             ("TOPPADDING",    (0, 0), (-1, -1), 8),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
             ("LEFTPADDING",   (0, 0), (-1, -1), 15),
@@ -879,8 +879,8 @@ class PDFGenerator:
         table      = Table(data, colWidths=col_widths)
 
         style_cmds = [
-            ("BOX",           (0, 0), (-1, -1), 1, colors.Color(0.4, 0.4, 0.4)),
-            ("INNERGRID",     (0, 0), (-1, -1), 0.5, colors.Color(0.7, 0.7, 0.7)),
+            ("BOX",           (0, 0), (-1, -1), 1.2, colors.black),
+            ("INNERGRID",     (0, 0), (-1, -1), 0.8, colors.black),
             ("BACKGROUND",    (0, 0), (-1, 0),  colors.Color(0.85, 0.85, 0.85)),
             ("FONTNAME",      (0, 0), (-1, 0),  "Helvetica-Bold"),
             ("FONTSIZE",      (0, 0), (-1, 0),  9),
@@ -927,8 +927,8 @@ class PDFGenerator:
         table      = Table(data, colWidths=col_widths)
 
         style_cmds = [
-            ("BOX",           (0, 0), (-1, -1), 1, colors.Color(0.4, 0.4, 0.4)),
-            ("INNERGRID",     (0, 0), (-1, -1), 0.5, colors.Color(0.7, 0.7, 0.7)),
+            ("BOX",           (0, 0), (-1, -1), 1.2, colors.black),
+            ("INNERGRID",     (0, 0), (-1, -1), 0.8, colors.black),
             ("BACKGROUND",    (0, 0), (-1, 0),  colors.Color(0.85, 0.85, 0.85)),
             ("FONTNAME",      (0, 0), (-1, 0),  "Helvetica-Bold"),
             ("FONTSIZE",      (0, 0), (-1, 0),  10),

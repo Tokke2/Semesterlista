@@ -3401,3 +3401,7 @@ Säsongsbilders förhandsvisning använder QImageReader med begärd avkodningsst
 
 ## 65. Bestående regler och loggretention
 AGENTS.md samlar användarens regler och kvarstående krav; docs/conversation-state.md håller manuell meddelanderäknare och idéhistorik. Arkiverade daterade apploggar tas bort vid sju dagars ålder vid start/dagrotation. Aktiva fel och andra filnamn skyddas. Standardbranchbyte nekades av GitHub (403); inga brancher raderades. Automatisk midnattsuppdatering, uppdateringsbackup efter hälsokontroll och fullständig UI-ombyggnad är inte levererade i denna del.
+
+
+## 66. Hyra: tydliga linjer i svartvit utskrift
+Månads- och kvartalstabeller använder svarta innerlinjer på 0,8 pt och svart ytterram på 1,2 pt. Kvartalsinformationen får samma svarta ytterram. Inga ändrade kolumnbredder eller sidformat. Fysisk skrivare ej testad.

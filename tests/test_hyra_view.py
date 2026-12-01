@@ -115,6 +115,23 @@ class HyraYearChangeTests(unittest.TestCase):
         self.assertIn("2026-01-01", values)
         self.assertIn("2026-10-01", values)
 
+    def test_pdf_rules_are_black_and_printable(self):
+        from types import SimpleNamespace
+        from reportlab.lib import colors
+        from reportlab.lib.styles import getSampleStyleSheet
+        generator = self.module.PDFGenerator(SimpleNamespace(tenant_manager=self.tenants))
+        elements = []
+        generator._add_quarter_info(elements, getSampleStyleSheet())
+        tables = [generator._create_monthly_table(['Anna', 'Bertil']),
+                  generator._create_quarterly_table(['Firma AB']), elements[-1]]
+        for table in tables:
+            self.assertTrue(table._linecmds)
+            for command in table._linecmds:
+                self.assertEqual(command[4], colors.black)
+                self.assertGreaterEqual(command[3], 0.8)
+                if command[0] == 'BOX':
+                    self.assertEqual(command[3], 1.2)
+
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)

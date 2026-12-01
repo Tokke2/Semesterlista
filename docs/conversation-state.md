@@ -1,6 +1,6 @@
 # Samtalsräknare och idéhistorik
 
-Räknare: 1 av 10 användarmeddelanden sedan regeln infördes. Vid 10: skriv tio nya förslag i chatten och återställ räknaren. Detta är manuell agentbokföring, inte en automatisk chattjänst.
+Räknare: 2 av 10 användarmeddelanden sedan regeln infördes. Vid 10: skriv tio nya förslag i chatten och återställ räknaren. Detta är manuell agentbokföring, inte en automatisk chattjänst.
 
 Tidigare listor: FORSLAG.md, FORSLAG-NYA.md.
 
