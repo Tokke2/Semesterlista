@@ -36,28 +36,28 @@ Tidigare listor: FORSLAG.md, FORSLAG-NYA.md.
 - Loggkravet för högst tre aktiva apploggfiler implementeras i denna ändring. Fellogg som automatiskt tar bort lösta fel kräver fortfarande verifierade per-fel-ID/återhämtningshändelser.
 
 ## 25 nya produktidéer i chatten 2026-11-02 (hypoteser, ej marknadsverifierade)
-1. Kölista för semesterönskemål med avisering när ett datum blir ledigt.
-2. Tillfällig delegering av godkännanderätt med start- och slutdatum.
-3. Individuell balansbok för intjänade, sparade och förfallande semesterdagar.
-4. Stöd för halvdagar och ledighet i timmar med tydlig saldoavrundning.
-5. Integritetsskyddad teamkalender där namn kan visas som initialer.
-6. Export av personlig frånvaro som valbar, skrivskyddad iCalendar-prenumeration.
-7. Separat PDF-exportprofil som maskerar personnamn vid extern delning.
-8. Ändringssammanfattning som visar exakt vilka rader och dagar en redigering påverkar.
-9. Granskningshistorik med vem, när och vilket fält som ändrades.
-10. Bekräftelsekvitto med referensnummer för varje inskickad ledighetsbegäran.
-11. Återkommande mallar för årsplaner som kan förhandsgranskas innan de används.
-12. Sparade importmallar för kolumnmappning från olika kalkylbladsformat.
-13. Valideringslista som länkar varje datafel direkt till raden och fältet som behöver ändras.
-14. Mönsterförslag från tidigare årsplaner, alltid som förslag och utan automatisk publicering.
-15. Ändringslogg för lokala helgdags- och arbetsdagsundantag.
-16. Tangentbordsnavigeringsläge med synlig fokusmarkering och kontroll av tabbordning.
-17. Automatisk kontrastkontroll för valda färger i skärmvy och utskrift.
-18. Sparade layoutinställningar per skärmstorlek och DPI utan att ändra datainnehåll.
-19. Ink-saver-export med tunna ramar och valbar svartvit förhandsgranskning.
-20. Förändringsfrysning med tidsfönster och tydlig varning före massredigering.
-21. Körblad för förare med stoppordning, tidsfönster och utskrivbara passageraranteckningar.
-22. Digital fordonsretur med mätarställning, laddningsnivå och avvikelsenotering.
-23. Servicekostnads- och stilleståndsöversikt per fordon utan automatisk bokningsändring.
-24. Kvartalsutskickets leveransstatus med kö för misslyckade eller studsade meddelanden.
-25. Kontaktpreferenser och tysta tider för påminnelser, med separat samtycke per kanal.
+1. Flerstegsflöde för semesterbeslut med separata beslutsroller.
+2. Tidsbegränsad delegering av semesterbeslut under frånvaro.
+3. Väntelista för nekade datum med fråga när en plats öppnas, utan automatisk tilldelning.
+4. Semestersaldobok med intjänande, sparade dagar och utgångsdatum.
+5. Ledighet i timmar/halvdagar med tydlig minsta tidsenhet.
+6. Återkalla godkänd ledighet och återför saldo med spårbar beslutshistorik.
+7. Rangordna flera alternativa datum i en ansökan.
+8. Versionshantera semesterregler per kalenderår och behåll historiska beslut.
+9. Översikt över väntetid för obesvarade ansökningar utan att rangordna personer.
+10. Bekräftelse från medarbetare att den publicerade semesterplanen har mottagits.
+11. Återkallelig iCalendar-prenumeration med endast godkända personliga ledighetsdatum.
+12. Läs in externa kalenderblock som skrivskyddade upptagna tider.
+13. Organisationsspecifika stängningsdagar som visas tydligt men inte klassas som officiella helgdagar.
+14. Versionshistorik för kvartalsbrev med utkast och godkänd slutversion.
+15. Kontrollera brevets platshållare med provdata före utskick.
+16. Skapa språkvariant per hyresgäst utifrån uttryckligt språkval.
+17. Status per mottagare: förberett, skickat, levererat, studsade eller okänt.
+18. Skicka om endast de mottagare vars utskick misslyckades efter användarens godkännande.
+19. Spara adressändringar med giltighetsdatum så rätt adress används för varje kvartal.
+20. Skapa separata adressetiketter för ett valt kvartalsutskick.
+21. Historik över hyresbelopp och ikraftträdandedatum utan att skapa fakturor.
+22. Jämföra planerad och faktisk hämt-/lämningstid med kort förseningsorsak.
+23. Markera körning som genomförd, avbokad eller passagerare uteblev, utan faktureringsflöde.
+24. Bekräftelselogg för förare efter ändring av hämtadress eller avgångstid.
+25. Aggregerad körtidsöversikt per återkommande rutt för bättre framtida tidsplanering.
