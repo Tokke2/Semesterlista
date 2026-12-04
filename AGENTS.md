@@ -3,8 +3,9 @@
 Läs denna fil vid början av varje chatt. Regler är krav, inte intyg om att funktioner är implementerade. Följ även plattformens överordnade instruktioner. Lägg till nya uttryckliga användarregler här och publicera dem på arbetsbranchen.
 
 ## Git och leverans – hårda regler
-- Arbeta endast på sessionens arbetsbranch, nu `arena/320ac526-semesterlista`. Aldrig utveckling eller appuppdateringar mot main. Ingen PR och ingen merge. Byt/skapa/byt namn på branch inte i denna session.
-- Önskat slutläge: endast arbetsbranchen kvar och den som GitHub-standardbranch, även för kommande chattar. Inte uppnått: GitHub nekade standardbyte med 403; andra brancher har inte raderats. Ny chatt måste kontrollera sin tilldelade branch. Radera aldrig historik utan kontroll av unika commits och gällande behörigheter.
+- Hård regel: använd `arena/320ac526-semesterlista` som projektets kanoniska branch i alla chattar och som källa för uppdateringar. Arbeta aldrig mot `main`; ingen PR och ingen merge. I denna session: endast den branch som Arena uttryckligen har tilldelat; byt/skapa/byt namn på branch inte. Om en ny chatt tilldelas en annan branch, stoppa och be om rätt tilldelning i stället för att gå via `main`.
+- Hårt mål: `arena/320ac526-semesterlista` ska vara enda fjärrbranch och GitHubs standardbranch. Inte uppnått: fjärren har även `main` och två andra Arena-brancher; standardbranchbytet nekades tidigare med 403 och inga brancher har raderats. Ändra eller radera inte andra refs utan behörighet; ägaren/admin måste först ändra standardbranch. Påstå aldrig att endast en branch finns innan GitHub verifierats.
+- Publicera aldrig appuppdateringar från `main`; releasepaket ska byggas från den kanoniska arbetsbranchen. Ingen PR/merge får öppnas eller genomföras.
 - Fast appversion **2.26.0**. Releasebyggtaggar får öka. Uppdateraren jämför filer, även vid samma appversion, inte enbart versionsnummer.
 - Vid kodändring: tester, commit/push endast arbetsbranch, ny GitHubrelease, ett gemensamt ZIP för alla OS. Markera Latest först efter lyckad uppladdning och verifiera med API.
 - Inga tysta beroende- eller gränssnittsbrott. Redovisa tester, överhoppade tester, kvarstående risker och begränsningar innan arbetet kallas klart.
@@ -29,8 +30,8 @@ Läs denna fil vid början av varje chatt. Regler är krav, inte intyg om att fu
 ## Uppdatering och loggar
 - Krav: säker filbaserad uppdatering, automatisk kontroll dagligen 00:00 lokal tid, installera endast vid skillnad, därefter automatisk omstart/start utan terminal. Hantera osparat arbete och missad midnatt säkert; genomförandet återstår att verifiera.
 - Behåll uppdateringsbackup vid fel; ta bort den först efter verifierat lyckad uppdatering/start. Detta är inte samma sak som att all filkopiering lyckades. Befintlig implementation uppfyller ännu inte hela kravet.
-- Gårdagens applogg arkiveras. Arkiverade apploggar rensas efter sju dagar. Separat beständig fellogg för aktiva fel; åldersrensning får inte ta bort aktiva fel.
-- Åtgärdade fel ska kunna tas bort; automatisk borttagning kräver faktiskt verifierad återhämtning, inte att felet slutat loggas. Nuvarande manuella rensning är inte ett per-fel-ärendesystem.
+- Dagens applogg får omfatta högst tre aktiva filer: `app.log` plus `app.log.1` och `app.log.2` (2 MB per fil). Vid start/dagbyte arkiveras alla segment från föregående dagar i datumordning; arkiverade apploggar raderas när de är minst sju dagar gamla.
+- Separat fellogg ska visa alla ej åtgärdade fel. Krav: ta bort ett ärende först när dess återhämtning faktiskt verifierats; ålder eller utebliven upprepning räcker inte. Nuvarande generiska `fel.log` kan rensas manuellt men känner inte automatiskt igen lösta fel. Per-fel-ID och återhämtningshändelser måste införas innan automatisk rensning kan utlovas.
 
 ## Befintliga produktregler
 - Kalender separat från anställda/semester. Anställda avser semester, fordon körning. Hyra månads-/kvartalsvis utan fakturor; kvartalsutskick och betalning vid kvartalsbörjan.

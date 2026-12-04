@@ -200,7 +200,7 @@ Alla tekniska val och beroenden listade.
 | PDF-generering   | reportlab                                | Semesterlistor, limokörning, hyra        |
 | Helgdagar        | get_swedish_holidays() (intern)          | Svenska helgdagar, egen implementation   |
 | Trådsäkerhet     | threading.Lock                           | EventBus + SettingsManager               |
-| Loggning         | logging + RotatingFileHandler            | data/loggar/app.log, 2 MB × 5, INFO/DEBUG |
+| Loggning         | logging + RotatingFileHandler            | data/loggar/app.log, 2 MB × 2 säkerhetskopior (3 filer totalt), INFO/DEBUG |
 | Kraschlogg       | faulthandler                             | data/crash.log (hårda fel)               |
 | Uppdatering      | urllib + zipfile (stdlib)                | GitHub Releases API, zipball             |
 | Python-version   | 3.12+                                    |                                          |
@@ -1380,7 +1380,7 @@ log_startup_context(PROJECT_ROOT)        # miljöinfo
 | Inställning | Standard |
 |-------------|----------|
 | Fil | `data/loggar/app.log` (reserv: `%TEMP%/Semesterlista/app.log`, sedan `~/.semesterlista/`) |
-| Rotering | 2 MB × 5 filer (`app.log.1` … `app.log.5`) |
+| Rotering | 2 MB per fil; högst 2 säkerhetskopior (`app.log.1`–`.2`), 3 aktiva filer totalt |
 | Nivå | `INFO`; `DEBUG` om `SEMESTERLISTA_DEBUG` är satt |
 | Format | `[tid] NIVÅ-8 modul:rad – meddelande` |
 | Loggers | `main`, `main.startup`, `crash`, `qt`, `warnings` |
@@ -2280,7 +2280,7 @@ Redigeraren visar en lista per sektion (Hyresgäster.txt får två flikar) med:
 ### 20.6 Tester
 
 ```bash
-python -m unittest discover -s tests -v      # 165 tester
+python -m unittest discover -s tests -v      # hela sviten; beror på installerade beroenden
 ```
 
 `tests/test_roster.py` täcker inläsning (kommentarer, BOM, CRLF, cp1252,
@@ -2385,7 +2385,8 @@ loggmoduler (`main`, `core`, `plugins`) loggar alltid INFO.
 
 ```
 data/loggar/
-├── app.log          aktuell dag (roterar vid 2 MB, 5 filer: app.log.1–5)
+├── app.log          aktuell dag (2 MB; högst 3 aktiva loggfiler totalt)
+├── app.log.1–2      storleksroterade segment för samma dag
 ├── fel.log          alla ERROR/CRITICAL – arkiveras aldrig
 └── arkiv/
     ├── app-2026-11-02.log
@@ -2395,8 +2396,8 @@ data/loggar/
 | Regel | Beteende |
 |-------|----------|
 | **Egen undermapp** | Allt hamnar i `data/loggar/` i stället för direkt i `data/` |
-| **Dagarkivering** | Vid start (och vid midnatt om appen är igång) flyttas en `app.log` vars **ändringsdatum** är en tidigare dag till `arkiv/app-<dag>.log`. En ny, tom `app.log` skapas. Flera omstarter samma dag lägger till i samma arkivfil |
-| **Egen fellogg** | Endast **ERROR** och **CRITICAL** hamnar i `fel.log`. Filen arkiveras aldrig – felen ligger kvar tills de är åtgärdade |
+| **Dagarkivering** | Vid start och vid första loggrad efter midnatt arkiveras samtliga daterade app.log-segment i ordning till `arkiv/app-<dag>.log`. Äldre installationers extra rotationsfiler bevaras i dagsarkivet |
+| **Egen fellogg** | Endast **ERROR** och **CRITICAL** hamnar i `fel.log`. Den nuvarande generiska loggen rensas manuellt; automatisk borttagning per verifierat löst ärende är ännu inte implementerad |
 | **Rensa felloggen** | Inställningar → Avancerat → *Rensa felloggen* (bekräftelse krävs). Filen töms men finns kvar |
 | **Reservplats** | Går `data/` inte att skriva i hamnar loggen i `%TEMP%/Semesterlista/loggar/` (arkivering och fellogg följer med) |
 
@@ -2437,7 +2438,7 @@ layouten, korten uppdateras, panelen dupliceras inte, ingen
 python -m unittest discover -s tests -v      # 165 tester
 ```
 
-`tests/test_logging_setup.py` (24 tester) täcker sökvägsval, reservplats,
+`tests/test_logging_setup.py` (44 tester) täcker sökvägsval, reservplats,
 format, nivåer, `SEMESTERLISTA_DEBUG`, rotering, `tail_log`/`log_summary`,
 excepthook (inkl. `KeyboardInterrupt`), faulthandler och `reset_logging`.
 `tests/test_settings_dialog.py` (22 tester, offscreen) täcker de fyra
@@ -3405,3 +3406,9 @@ AGENTS.md samlar användarens regler och kvarstående krav; docs/conversation-st
 
 ## 66. Hyra: tydliga linjer i svartvit utskrift
 Månads- och kvartalstabeller använder svarta innerlinjer på 0,8 pt och svart ytterram på 1,2 pt. Kvartalsinformationen får samma svarta ytterram. Inga ändrade kolumnbredder eller sidformat. Fysisk skrivare ej testad.
+
+## 67. Tre aktiva apploggfiler och dagsarkiv
+- Storleksroteringen behåller högst tre aktiva segment: `app.log`, `.1` och `.2`, med gräns 2 MB per segment.
+- Vid start och vid första loggrad efter midnatt arkiveras tidigare dags segment i rotationsordning till ett daterat arkiv. Överskjutande segment från äldre installationer bevaras i arkivet i stället för att försvinna vid migrering.
+- Daterade apploggarkiv äldre än sju dagar rensas. Den separata `fel.log` skyddas från arkivering och åldersrensning.
+- Automatisk borttagning av enskilda lösta fel är ännu inte levererad: generiska ERROR/CRITICAL-rader saknar stabilt ärende-ID och verifierad återhämtningshändelse. Nuvarande fellogg kan rensas manuellt; ingen automatisk återhämtning påstås.

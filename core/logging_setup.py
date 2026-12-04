@@ -15,16 +15,16 @@ ohanterade undantag, Qt-meddelanden och hårda krascher (faulthandler).
 
 Loggarna ligger i en egen undermapp: **data/loggar/** (v2.12.0).
 
-    data/loggar/app.log              aktuell dag, roterar vid 2 MB (5 filer)
+    data/loggar/app.log              aktuell dag, roterar vid 2 MB (3 filer totalt)
     data/loggar/fel.log              alla ERROR/CRITICAL – arkiveras aldrig
     data/loggar/arkiv/app-2026-11-02.log   tidigare dagar
 
-* Vid start **arkiveras** en loggfil som hör till en tidigare dag till
-  ``arkiv/app-<dag>.log`` och en ny ``app.log`` skapas. Samma sak händer om
-  appen är igång över midnatt (``DailyArchiveFileHandler``).
+* Vid start och första loggrad efter midnatt **arkiveras alla** aktiva och
+  storleksroterade segment från tidigare dagar i datumordning till
+  ``arkiv/app-<dag>.log``. En ny aktiv ``app.log`` skapas.
 * **Fel loggas separat** i ``fel.log`` (ERROR och CRITICAL). Den filen rörs
-  inte av dagarkiveringen – felen ligger kvar tills de är åtgärdade, och kan
-  rensas manuellt i Inställningar (*Rensa felloggen*).
+  inte av dagarkiveringen. Den generiska loggen kan inte avgöra när ett
+  enskilt fel är löst; rensa den manuellt i Inställningar.
 
 Varför så tidigt? All loggning sätts upp *innan* PySide6 och plugins
 importeras, så även saknade moduler (t.ex. en bortglömd fil) hamnar i
@@ -45,7 +45,7 @@ import threading
 import traceback
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 MODULE_VERSION: str = "2.26.0"
 
@@ -56,9 +56,10 @@ ARCHIVE_SUBDIR: str = "arkiv"
 DEFAULT_LOG_FILE: str = "app.log"
 DEFAULT_ERROR_LOG_FILE: str = "fel.log"
 
-#: Rotering: 2 MB per fil, 5 gamla filer
+#: Rotering: 2 MB per fil, högst 2 säkerhetskopior (3 aktiva filer)
 MAX_BYTES: int = 2 * 1024 * 1024
-BACKUP_COUNT: int = 5
+BACKUP_COUNT: int = 2
+MAX_ACTIVE_LOG_FILES: int = BACKUP_COUNT + 1
 
 LOG_FORMAT: str = (
     "[%(asctime)s] %(levelname)-8s %(name)s:%(lineno)d – %(message)s"
@@ -164,64 +165,153 @@ def prune_archived_logs(log_file: Union[str, Path], today: Optional[date] = None
     return removed
 
 
+def _log_segments(log_file: Path) -> List[Tuple[int, Path]]:
+    """Return the active log and numbered rotations, oldest rotation first."""
+    path = Path(log_file)
+    segments: List[Tuple[int, Path]] = []
+    if not path.is_symlink() and path.is_file():
+        segments.append((0, path))
+    try:
+        for candidate in path.parent.glob(f"{path.name}.*"):
+            if candidate.is_symlink() or not candidate.is_file():
+                continue
+            suffix = candidate.name[len(path.name) + 1:]
+            if suffix.isdecimal():
+                segments.append((int(suffix), candidate))
+    except OSError:
+        pass
+    return sorted(segments, key=lambda item: item[0], reverse=True)
+
+
+def _archive_log_groups(
+    log_file: Path,
+    groups: Dict[date, List[Tuple[int, Path]]],
+) -> Optional[Path]:
+    """Atomically append dated log segments in chronological rotation order."""
+    logger = logging.getLogger("core.logging_setup")
+    last_archive: Optional[Path] = None
+    for day, entries in sorted(groups.items()):
+        contents: List[Tuple[Path, bytes]] = []
+        read_failed = False
+        for _sequence, source in sorted(entries, key=lambda item: item[0], reverse=True):
+            try:
+                contents.append((source, source.read_bytes()))
+            except OSError as exc:
+                logger.warning("Kunde inte läsa loggsegment %s: %s", source.name, exc)
+                read_failed = True
+        if read_failed:
+            continue
+
+        chunks = [content for _source, content in contents if content]
+        target = archive_target(log_file, day)
+        if chunks:
+            temp_path: Optional[str] = None
+            try:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if target.is_symlink():
+                    raise OSError(f"Arkivmålet är en symlänk: {target}")
+                if target.exists() and not target.is_file():
+                    raise OSError(f"Arkivmålet är inte en vanlig fil: {target}")
+                previous = target.read_bytes() if target.exists() else b""
+                combined = bytearray(previous)
+                for chunk in chunks:
+                    if (combined and combined[-1] not in (10, 13)
+                            and chunk and chunk[0] not in (10, 13)):
+                        combined.extend(b"\n")
+                    combined.extend(chunk)
+
+                fd, temp_path = tempfile.mkstemp(
+                    prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent)
+                )
+                with os.fdopen(fd, "wb") as archive:
+                    archive.write(combined)
+                    archive.flush()
+                    os.fsync(archive.fileno())
+                os.replace(temp_path, target)
+                temp_path = None
+            except OSError as exc:
+                logger.warning("Kunde inte arkivera %s: %s", target.name, exc)
+                continue
+            finally:
+                if temp_path and os.path.exists(temp_path):
+                    try:
+                        os.unlink(temp_path)
+                    except OSError:
+                        pass
+
+        # Empty old segments need no archive payload, but can still be removed.
+        removal_failed = False
+        for source, _content in contents:
+            try:
+                source.unlink()
+            except FileNotFoundError:
+                continue
+            except OSError as exc:
+                logger.warning("Kunde inte ta bort arkiverat segment %s: %s", source.name, exc)
+                removal_failed = True
+        if chunks:
+            last_archive = target
+            logger.info("Dagsloggar för %s arkiverade: %s", day.isoformat(), target.name)
+        elif removal_failed:
+            continue
+    return last_archive
+
+
+def _archive_excess_rotated_logs(
+    log_file: Union[str, Path],
+    today: Optional[date] = None,
+) -> Optional[Path]:
+    """Preserve legacy rotations beyond today's three-file limit in the archive."""
+    path = Path(log_file)
+    current = today or date.today()
+    groups: Dict[date, List[Tuple[int, Path]]] = {}
+    for sequence, candidate in _log_segments(path):
+        if sequence <= BACKUP_COUNT:
+            continue
+        try:
+            stamp = datetime.fromtimestamp(candidate.stat().st_mtime).date()
+        except OSError:
+            continue
+        if stamp == current:
+            groups.setdefault(stamp, []).append((sequence, candidate))
+    return _archive_log_groups(path, groups)
+
+
 def archive_previous_days(
     log_file: Union[str, Path],
     today: Optional[date] = None,
 ) -> Optional[Path]:
     """
-    Arkivera en loggfil som hör till en tidigare dag (v2.12.0).
+    Archive all numbered segments from earlier days, preserving their order.
 
-    Filen flyttas (innehållet kopieras och originalfilen tas bort) till
-    ``arkiv/<namn>-<dag>.log`` där dagen är filens **ändringsdatum**. Finns
-    arkivfilen redan läggs innehållet till i den, så att flera omstarter
-    samma dag hamnar i samma arkiv.
-
-    Args:
-        log_file: Loggfilen (t.ex. ``data/loggar/app.log``).
-        today:    Dagens datum (standard: i dag) – används av testerna.
-
-    Returns:
-        Sökvägen till arkivfilen, eller None om inget arkiverades.
+    The active file and its size-rotated siblings are grouped into
+    ``arkiv/<namn>-<dag>.log`` by modification date. This also migrates
+    older installations that still have more than two numbered backups.
     """
     path = Path(log_file)
-    prune_archived_logs(path, today)
-    if not path.is_file():
+    if path.name == DEFAULT_ERROR_LOG_FILE:
         return None
 
-    try:
-        stamp = datetime.fromtimestamp(path.stat().st_mtime).date()
-    except OSError:  # pragma: no cover – filen försvann
-        return None
+    current = today or date.today()
+    prune_archived_logs(path, current)
+    groups: Dict[date, List[Tuple[int, Path]]] = {}
+    for sequence, candidate in _log_segments(path):
+        try:
+            stamp = datetime.fromtimestamp(candidate.stat().st_mtime).date()
+        except OSError:
+            continue
+        if stamp < current:
+            groups.setdefault(stamp, []).append((sequence, candidate))
 
-    if stamp >= (today or date.today()):
-        return None
-
-    target = archive_target(path, stamp)
-    try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "r", encoding="utf-8", errors="replace") as source:
-            content = source.read()
-        with open(target, "a", encoding="utf-8") as archive:
-            archive.write(content)
-        path.unlink()
-    except OSError as exc:  # pragma: no cover – låst fil
-        logging.getLogger("core.logging_setup").warning(
-            f"Kunde inte arkivera {path.name}: {exc}"
-        )
-        return None
-
-    logging.getLogger("core.logging_setup").info(
-        f"Loggen för {stamp.isoformat()} arkiverad: {target.name}"
-    )
-    prune_archived_logs(path, today)
-    return target
-
+    archived = _archive_log_groups(path, groups)
+    prune_archived_logs(path, current)
+    return archived
 
 class DailyArchiveFileHandler(logging.FileHandler):
     """
     Loggfil som arkiveras när datumet byts (v2.12.0).
 
-    Är appen igång över midnatt flyttas gårdagens innehåll till
+    Är appen igång över midnatt flyttas gårdagens loggsegment till
     ``arkiv/app-<dag>.log`` vid nästa loggrad och en ny ``app.log`` skapas.
     """
 
@@ -250,8 +340,8 @@ class DailyArchiveFileHandler(logging.FileHandler):
                 self.stream.flush()
                 self.stream.close()
                 self.stream = None
-            archive_previous_days(target, today)
             self._day = today
+            archive_previous_days(target, today)
         except Exception:  # pragma: no cover – loggning får aldrig krascha
             self._day = today
         finally:
@@ -287,7 +377,7 @@ def _fallback_path() -> Path:
 
 class _RotatingDailyFileHandler(logging.handlers.RotatingFileHandler):
     """
-    Roterande loggfil (2 MB × 5) som dessutom arkiveras vid datumbyte.
+    Roterande loggfil (2 MB, högst tre aktiva filer) med dagarkivering.
 
     Kombinerar storleksroteringen från ``RotatingFileHandler`` med
     ``DailyArchiveFileHandler``: när datumet byts flyttas innehållet till
@@ -313,11 +403,11 @@ class _RotatingDailyFileHandler(logging.handlers.RotatingFileHandler):
                 self.stream.flush()
                 self.stream.close()
                 self.stream = None
+            self._day = today
             archive_previous_days(target, today)
         except Exception:  # pragma: no cover – loggning får aldrig krascha
-            pass
-        finally:
             self._day = today
+        finally:
             self.release()
 
 
@@ -325,8 +415,8 @@ def _setup_error_log(log_file: Path, formatter: logging.Formatter) -> None:
     """
     Sätt upp den egna felloggen (``fel.log``) bredvid app.log (v2.12.0).
 
-    Dit går **endast** ERROR och CRITICAL. Filen arkiveras aldrig – felen
-    ligger kvar tills de är åtgärdade och kan rensas i Inställningar.
+    Dit går **endast** ERROR och CRITICAL. Filen arkiveras aldrig och kan
+    rensas manuellt; generiska loggrader saknar ärendestatus.
     """
     global _error_log_file
 
@@ -344,8 +434,8 @@ def _setup_error_log(log_file: Path, formatter: logging.Formatter) -> None:
 
         if is_new:
             handler.stream.write(
-                "# Fellogg – ERROR och CRITICAL. Ligger kvar tills felen är "
-                "åtgärdade (rensas i Inställningar).\n"
+                "# Fellogg – ERROR och CRITICAL. Generisk historik; rensa "
+                "manuellt i Inställningar (ingen automatisk lösningsdetektion).\n"
             )
             handler.stream.flush()
     except Exception as exc:  # pragma: no cover – t.ex. låst fil
@@ -393,8 +483,9 @@ def setup_logging(
         if not _can_write(target):
             target = _fallback_path()
 
-        # Dagen innan i dag arkiveras innan den nya loggen öppnas (v2.12.0)
+        # Arkivera gamla dagars segment och migrera äldre loggningar till max tre filer.
         archive_previous_days(target)
+        _archive_excess_rotated_logs(target)
 
         try:
             handler = _RotatingDailyFileHandler(
@@ -784,6 +875,7 @@ __all__ = [
     "ARCHIVE_SUBDIR",
     "MAX_BYTES",
     "BACKUP_COUNT",
+    "MAX_ACTIVE_LOG_FILES",
     "DailyArchiveFileHandler",
     "archive_dir_path",
     "archive_previous_days",

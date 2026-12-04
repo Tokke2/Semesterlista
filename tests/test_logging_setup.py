@@ -41,6 +41,7 @@ from core.logging_setup import (  # noqa: E402
     ARCHIVE_SUBDIR,
     BACKUP_COUNT,
     LOG_SUBDIR,
+    MAX_ACTIVE_LOG_FILES,
     MAX_BYTES,
     MODULE_VERSION,
     archive_dir_path,
@@ -114,7 +115,8 @@ class PathTests(LoggingTestCase):
 
     def test_rotation_settings(self) -> None:
         self.assertEqual(MAX_BYTES, 2 * 1024 * 1024)
-        self.assertEqual(BACKUP_COUNT, 5)
+        self.assertEqual(BACKUP_COUNT, 2)
+        self.assertEqual(MAX_ACTIVE_LOG_FILES, 3)
 
     def test_fallback_path_outside_base(self) -> None:
         fallback = logging_setup._fallback_path()
@@ -206,6 +208,22 @@ class RotationTests(LoggingTestCase):
         self.assertTrue(log_file.exists())
         self.assertTrue(backup.exists(), "ingen roterad fil skapades")
         self.assertLessEqual(backup.stat().st_size, 400 * 2)  # rimlig storlek
+
+
+    def test_keeps_only_three_active_log_files(self) -> None:
+        with mock.patch.object(logging_setup, "MAX_BYTES", 400):
+            path = Path(setup_logging(self.base, to_console=False))
+            for index in range(180):
+                logging.getLogger("main").info("Rad %03d %s", index, "x" * 40)
+            for handler in logging.getLogger().handlers:
+                handler.flush()
+
+        segments = [path] + [path.with_name(f"{path.name}.{n}") for n in range(1, 6)]
+        existing = [segment for segment in segments if segment.exists()]
+        self.assertEqual(len(existing), MAX_ACTIVE_LOG_FILES)
+        self.assertTrue(path.with_name(f"{path.name}.1").exists())
+        self.assertTrue(path.with_name(f"{path.name}.2").exists())
+        self.assertFalse(path.with_name(f"{path.name}.3").exists())
 
 
 class TailTests(LoggingTestCase):
@@ -389,6 +407,65 @@ class ArchiveTests(LoggingTestCase):
         self.assertNotIn("rad efter midnatt", archived_text)
         self.assertIn("rad efter midnatt", path.read_text(encoding="utf-8"))
         self.assertNotIn("rad före midnatt", path.read_text(encoding="utf-8"))
+
+    def test_all_old_size_segments_are_archived_in_order(self) -> None:
+        log_file = log_file_path(self.base)
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        stamp = time.time() - 2 * 86400
+        segments = (
+            (log_file.with_name(f"{log_file.name}.2"), "äldst roterad\n"),
+            (log_file.with_name(f"{log_file.name}.1"), "näst äldst\n"),
+            (log_file, "aktivast\n"),
+        )
+        for segment, content in segments:
+            segment.write_text(content, encoding="utf-8")
+            os.utime(segment, (stamp, stamp))
+
+        archived = archive_previous_days(log_file, date.today())
+
+        self.assertEqual(archived, archive_target(log_file, date.fromtimestamp(stamp)))
+        archived_text = archived.read_text(encoding="utf-8")
+        self.assertLess(archived_text.index("äldst roterad"), archived_text.index("näst äldst"))
+        self.assertLess(archived_text.index("näst äldst"), archived_text.index("aktivast"))
+        self.assertFalse(log_file.exists())
+        self.assertFalse(log_file.with_name(f"{log_file.name}.1").exists())
+        self.assertFalse(log_file.with_name(f"{log_file.name}.2").exists())
+
+    def test_startup_archives_excess_legacy_rotations(self) -> None:
+        log_file = log_file_path(self.base)
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        stamp = time.time()
+        for suffix in range(1, 6):
+            segment = log_file.with_name(f"{log_file.name}.{suffix}")
+            segment.write_text(f"segment-{suffix}\n", encoding="utf-8")
+            os.utime(segment, (stamp, stamp))
+        log_file.write_text("active\n", encoding="utf-8")
+        os.utime(log_file, (stamp, stamp))
+
+        setup_logging(self.base, to_console=False)
+
+        active_segments = [log_file] + [
+            log_file.with_name(f"{log_file.name}.{suffix}")
+            for suffix in range(1, 6)
+            if log_file.with_name(f"{log_file.name}.{suffix}").exists()
+        ]
+        self.assertEqual(len(active_segments), MAX_ACTIVE_LOG_FILES)
+        self.assertFalse(log_file.with_name(f"{log_file.name}.3").exists())
+        archived = archive_target(log_file, date.fromtimestamp(stamp))
+        archived_text = archived.read_text(encoding="utf-8")
+        self.assertLess(archived_text.index("segment-5"), archived_text.index("segment-4"))
+        self.assertLess(archived_text.index("segment-4"), archived_text.index("segment-3"))
+
+    def test_active_error_log_is_never_archived(self) -> None:
+        error_log = self.base / "data" / "loggar" / "fel.log"
+        error_log.parent.mkdir(parents=True, exist_ok=True)
+        error_log.write_text("aktivt fel\n", encoding="utf-8")
+        old = time.time() - 86400 * 10
+        os.utime(error_log, (old, old))
+
+        self.assertIsNone(archive_previous_days(error_log, date.today()))
+        self.assertTrue(error_log.exists())
+        self.assertIn("aktivt fel", error_log.read_text(encoding="utf-8"))
 
     def test_missing_file_is_ignored(self) -> None:
         self.assertIsNone(archive_previous_days(self.base / "finns-inte.log"))
