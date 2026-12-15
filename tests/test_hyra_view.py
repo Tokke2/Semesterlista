@@ -271,7 +271,10 @@ class HyraYearChangeTests(unittest.TestCase):
         self.assertIsInstance(columns, AdaptiveColumns)
         self.assertEqual(columns.count(), 2)
         self.assertEqual(columns.columns(520), 1)
-        self.assertEqual(columns.columns(1024), 2)
+        min_card_width = max(340, columns.minimumSize().width())
+        wide_width = 2 * min_card_width + columns.spacing()
+        self.assertEqual(columns.columns(wide_width), 2)
+        self.assertEqual(columns.columns(wide_width - 1), 1)
         labels = [
             label for label in self.view.findChildren(QLabel)
             if label.text().startswith("• ")
