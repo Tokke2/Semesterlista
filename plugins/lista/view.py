@@ -1,7 +1,7 @@
 """Semesterlista: view (v2.12.0)."""
 
 from __future__ import annotations
-from core.ui_layout import FlowLayout
+from core.ui_layout import AdaptiveColumns, FlowLayout
 import calendar
 from datetime import date
 from datetime import datetime
@@ -405,8 +405,8 @@ class SemesterlistaView(QWidget):
 
     def _init_ui(self) -> None:
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(12, 12, 12, 12)
-        main_layout.setSpacing(12)
+        main_layout.setContentsMargins(16, 16, 16, 16)
+        main_layout.setSpacing(14)
 
         is_vehicle = (self._fixed_mode or "Semesterlista") != "Semesterlista"
         title = QLabel(i18n.t("fordon.title") if is_vehicle else i18n.t("lista.title"))
@@ -422,8 +422,21 @@ class SemesterlistaView(QWidget):
         main_layout.addWidget(desc)
         main_layout.addSpacing(8)
 
-        main_layout.addWidget(self._create_form_group())
-        main_layout.addWidget(self._create_legend_group())
+        # Keep the main controls and legend together. Wide windows use two
+        # balanced cards; narrow windows stack them without clipping text.
+        self._content_columns = AdaptiveColumns()
+        self._content_columns.setSpacing(20)
+        self._settings_group = self._create_form_group()
+        self._legend_group = self._create_legend_group()
+        self._content_columns.addWidget(self._settings_group)
+        legend_column = QWidget()
+        legend_layout = QVBoxLayout(legend_column)
+        legend_layout.setContentsMargins(0, 0, 0, 0)
+        legend_layout.setSpacing(0)
+        legend_layout.addWidget(self._legend_group)
+        legend_layout.addStretch()
+        self._content_columns.addWidget(legend_column)
+        main_layout.addLayout(self._content_columns)
         main_layout.addStretch()
         main_layout.addLayout(self._create_button_bar())
 
@@ -442,8 +455,8 @@ class SemesterlistaView(QWidget):
         """
         group = QGroupBox(i18n.t("lista.group.settings"))
         form_layout = QGridLayout(group)
-        form_layout.setContentsMargins(15, 20, 15, 15)
-        form_layout.setSpacing(10)
+        form_layout.setContentsMargins(18, 22, 18, 18)
+        form_layout.setSpacing(12)
 
         self.mode_label = QLabel(i18n.t("lista.mode"))
         self.mode_label.setFont(QFont("Helvetica", 10))
@@ -557,6 +570,7 @@ class SemesterlistaView(QWidget):
         form_layout.addWidget(self.file_label, 5, 0)
 
         file_row = FlowLayout()
+        file_row.setSpacing(10)
         self.file_edit = QLineEdit()
         self.file_edit.setText(
             self.plugin.settings.get("last_file") or self._default_file
@@ -604,7 +618,7 @@ class SemesterlistaView(QWidget):
     def _create_button_bar(self) -> QHBoxLayout:
         """Skapa knappraden."""
         layout = FlowLayout()
-        layout.setSpacing(10)
+        layout.setSpacing(12)
 
         generate_btn = QPushButton(i18n.t("lista.button.generate"))
         generate_btn.setMinimumHeight(30)
@@ -645,8 +659,8 @@ class SemesterlistaView(QWidget):
         """Skapa färgförklaringsruta."""
         group = QGroupBox(i18n.t("lista.group.legend"))
         legend_layout = QVBoxLayout(group)
-        legend_layout.setContentsMargins(15, 20, 15, 15)
-        legend_layout.setSpacing(6)
+        legend_layout.setContentsMargins(18, 22, 18, 18)
+        legend_layout.setSpacing(10)
 
         for color_hex, text in [
             ("#F08080", i18n.t("lista.legend.red")),
@@ -656,6 +670,7 @@ class SemesterlistaView(QWidget):
             ("#595F73", i18n.t("lista.legend.leave")),
         ]:
             row = QHBoxLayout()
+            row.setSpacing(10)
             box = QLabel("    ")
             box.setFixedSize(24, 18)
             box.setStyleSheet(

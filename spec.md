@@ -3412,3 +3412,8 @@ Månads- och kvartalstabeller använder svarta innerlinjer på 0,8 pt och svart 
 - Vid start och vid första loggrad efter midnatt arkiveras tidigare dags segment i rotationsordning till ett daterat arkiv. Överskjutande segment från äldre installationer bevaras i arkivet i stället för att försvinna vid migrering.
 - Daterade apploggarkiv äldre än sju dagar rensas. Den separata `fel.log` skyddas från arkivering och åldersrensning.
 - Automatisk borttagning av enskilda lösta fel är ännu inte levererad: generiska ERROR/CRITICAL-rader saknar stabilt ärende-ID och verifierad återhämtningshändelse. Nuvarande fellogg kan rensas manuellt; ingen automatisk återhämtning påstås.
+
+## 68. Luftigare responsiv layout
+- Semesterlista/Fordon visar inställningskort och färgförklaring i två kolumner när de ryms; annars staplas de. Inställnings- och legendrader har större inre mellanrum.
+- Hyra staplar månads- och kvartalshyresgästkort på smala vyer, använder två kolumner när bredden räcker och radbryter långa namn. Kvartalskort och åtgärdsrader har luftigare mellanrum.
+- Alla ändringar gäller skärmvyerna; PDF-format, exportdata och appversion 2.26.0 är oförändrade. Layouten testas med breda och smala Qt-geometrier i CI.

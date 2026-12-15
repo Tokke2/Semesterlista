@@ -264,6 +264,24 @@ class HyraYearChangeTests(unittest.TestCase):
             "listan ska spegla bilderna i assets-mappen",
         )
 
+    def test_tenant_cards_adapt_and_wrap_long_names(self) -> None:
+        from core.ui_layout import AdaptiveColumns
+
+        columns = self.view._tenant_columns
+        self.assertIsInstance(columns, AdaptiveColumns)
+        self.assertEqual(columns.count(), 2)
+        self.assertEqual(columns.columns(520), 1)
+        self.assertEqual(columns.columns(1024), 2)
+        labels = [
+            label for label in self.view.findChildren(QLabel)
+            if label.text().startswith("• ")
+        ]
+        self.assertGreaterEqual(len(labels), 3)
+        self.assertTrue(all(label.wordWrap() for label in labels))
+        self.assertEqual(columns.spacing(), 16)
+        self.assertEqual(self.view._quarter_group.layout().horizontalSpacing(), 12)
+        self.assertEqual(self.view._quarter_group.layout().verticalSpacing(), 10)
+
     def test_tenants_are_listed(self) -> None:
         """Månads- respektive kvartalshyresgäster hamnar i rätt ruta."""
         self.assertEqual(self.tenants.get_monthly_tenants(), ["Anna Andersson", "Bertil Berg"])

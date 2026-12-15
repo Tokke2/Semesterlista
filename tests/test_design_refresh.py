@@ -75,6 +75,37 @@ class DesignTests(unittest.TestCase):
             self.assertLessEqual(picture.width(), round(320 * widget.devicePixelRatioF()))
             self.assertLessEqual(picture.height(), round(100 * widget.devicePixelRatioF()))
 
+    def test_list_view_places_settings_and_legend_in_adaptive_cards(self):
+        import tempfile
+        from pathlib import Path
+        from plugins.lista.view import SemesterlistaView
+        from core.ui_layout import AdaptiveColumns
+
+        with tempfile.TemporaryDirectory() as folder:
+            roster = Path(folder) / 'Anstallda.txt'
+            roster.write_text('Anna Andersson\n', encoding='utf-8')
+
+            class PluginStub:
+                FIXED_MODE = 'Semesterlista'
+                DEFAULT_LIST_FILE = str(roster)
+
+                def __init__(self):
+                    self.settings = {'last_file': str(roster)}
+
+                def _save_settings(self):
+                    pass
+
+            view = SemesterlistaView(PluginStub())
+            self.addCleanup(view.deleteLater)
+            columns = view._content_columns
+            self.assertIsInstance(columns, AdaptiveColumns)
+            self.assertEqual(columns.count(), 2)
+            self.assertIsNotNone(view._settings_group)
+            self.assertIsNotNone(view._legend_group)
+            self.assertEqual(columns.columns(520), 1)
+            self.assertEqual(columns.columns(1024), 2)
+            self.assertEqual(columns.spacing(), 20)
+
     def test_hidden_adaptive_group_occupies_no_row(self):
         from core.ui_layout import AdaptiveColumns
         from PySide6.QtWidgets import QWidget, QLabel

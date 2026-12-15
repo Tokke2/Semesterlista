@@ -1,6 +1,6 @@
 # Samtalsräknare och idéhistorik
 
-Räknare: 3 av 10 användarmeddelanden sedan regeln infördes. Vid 10: skriv tio nya förslag i chatten och återställ räknaren. Detta är manuell agentbokföring, inte en automatisk chattjänst.
+Räknare: 4 av 10 användarmeddelanden sedan regeln infördes. Vid 10: skriv tio nya förslag i chatten och återställ räknaren. Detta är manuell agentbokföring, inte en automatisk chattjänst.
 
 Tidigare listor: FORSLAG.md, FORSLAG-NYA.md.
 
@@ -34,6 +34,7 @@ Tidigare listor: FORSLAG.md, FORSLAG-NYA.md.
 ## Status 2026-11-02
 - Aktuell kanonisk arbetsbranch är `arena/320ac526-semesterlista`; fjärrkontrollen visar fyra refs totalt (`main`, aktuell branch och två andra Arena-brancher). Ingen branch har raderats; byte från `main` som standard nekades tidigare med 403. Fortsätt endast på aktuell branch och rapportera begränsningen.
 - Loggkravet för högst tre aktiva apploggfiler implementeras i denna ändring. Fellogg som automatiskt tar bort lösta fel kräver fortfarande verifierade per-fel-ID/återhämtningshändelser.
+- Denna tur: responsiva två-/enkolumnskort för inställningar/färgförklaring i Semesterlista/Fordon och hyresgästkort i Hyra; ökade kontrollerade mellanrum, utan ändrad PDF eller datahantering.
 
 ## 25 nya produktidéer i chatten 2026-11-02 (hypoteser, ej marknadsverifierade)
 1. Flerstegsflöde för semesterbeslut med separata beslutsroller.

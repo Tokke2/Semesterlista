@@ -41,7 +41,7 @@ copyright Rickard Längkvist 2025 – dynamiskt år
 """
 
 from __future__ import annotations
-from core.ui_layout import FlowLayout
+from core.ui_layout import AdaptiveColumns, FlowLayout
 
 import os
 import platform
@@ -379,6 +379,7 @@ class HyraMainView(QWidget):
         # felet när man bytte år (v2.8.1).
         self._main_layout:    Optional[QVBoxLayout] = None
         self._quarter_group:  Optional[QGroupBox]   = None
+        self._tenant_columns: Optional[AdaptiveColumns] = None
         self._init_ui()
 
     def _init_ui(self) -> None:
@@ -387,8 +388,8 @@ class HyraMainView(QWidget):
             self._main_layout = QVBoxLayout(self)
 
         main_layout = self._main_layout
-        main_layout.setContentsMargins(12, 12, 12, 12)
-        main_layout.setSpacing(8)
+        main_layout.setContentsMargins(16, 16, 16, 16)
+        main_layout.setSpacing(14)
 
         main_layout.addLayout(self._create_top_panel())
         main_layout.addLayout(self._create_file_info_row())
@@ -396,7 +397,8 @@ class HyraMainView(QWidget):
         self._quarter_group = self._create_quarter_info_panel()
         main_layout.addWidget(self._quarter_group)
 
-        main_layout.addWidget(self._create_tenant_overview(), stretch=1)
+        tenant_overview = self._create_tenant_overview()
+        main_layout.addWidget(tenant_overview, stretch=1)
         main_layout.addLayout(self._create_button_bar())
 
     def _create_top_panel(self) -> QHBoxLayout:
@@ -424,6 +426,7 @@ class HyraMainView(QWidget):
     def _create_file_info_row(self) -> QHBoxLayout:
         """Skapa rad med fil-info, Redigera-knapp och Ladda om-knapp."""
         layout = FlowLayout()
+        layout.setSpacing(10)
 
         file_label = QLabel(f"📁 Fil: {DEFAULT_TENANT_FILE}")
         file_label.setFont(QFont("Helvetica", 9))
@@ -482,8 +485,9 @@ class HyraMainView(QWidget):
         """Skapa färgkodad info-panel för kvartalsfakturor."""
         group = QGroupBox(i18n.t("hyra.quarter.panel"))
         group_layout = QGridLayout(group)
-        group_layout.setContentsMargins(10, 20, 10, 10)
-        group_layout.setSpacing(4)
+        group_layout.setContentsMargins(14, 22, 14, 14)
+        group_layout.setHorizontalSpacing(12)
+        group_layout.setVerticalSpacing(10)
 
         year = self.tm.get_year()
         quarters_info = get_all_quarter_invoice_info(year)
@@ -492,8 +496,8 @@ class HyraMainView(QWidget):
             card = QFrame()
             card.setProperty("status", info["status"])
             card_layout = QVBoxLayout(card)
-            card_layout.setContentsMargins(8, 8, 8, 8)
-            card_layout.setSpacing(2)
+            card_layout.setContentsMargins(12, 10, 12, 10)
+            card_layout.setSpacing(6)
 
             q_label = QLabel(f"Q{info['quarter']}")
             q_label.setFont(QFont("Helvetica", 14, QFont.Weight.Bold))
@@ -501,7 +505,7 @@ class HyraMainView(QWidget):
             card_layout.addWidget(q_label)
 
             period_label = QLabel(info["period"])
-            period_label.setFont(QFont("Helvetica", 8))
+            period_label.setFont(QFont("Helvetica", 9))
             period_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             card_layout.addWidget(period_label)
 
@@ -532,21 +536,21 @@ class HyraMainView(QWidget):
     def _create_tenant_overview(self) -> QWidget:
         """Skapa översiktspanel med månads- och kvartalshyresgäster."""
         container = QWidget()
-        layout    = QHBoxLayout(container)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(8)
+        layout = AdaptiveColumns(container)
+        layout.setSpacing(16)
+        self._tenant_columns = layout
 
         left_group = self._create_tenant_group(
             "Månadshyresgäster",
             self.tm.get_monthly_tenants(),
         )
-        layout.addWidget(left_group, stretch=1)
+        layout.addWidget(left_group)
 
         right_group = self._create_tenant_group(
             "Kvartalshyresgäster",
             self.tm.get_quarterly_tenants(),
         )
-        layout.addWidget(right_group, stretch=1)
+        layout.addWidget(right_group)
 
         return container
 
@@ -558,19 +562,21 @@ class HyraMainView(QWidget):
         """Skapa en gruppruta med lista av hyresgäster."""
         group        = QGroupBox(title)
         group_layout = QVBoxLayout(group)
-        group_layout.setContentsMargins(10, 15, 10, 10)
-        group_layout.setSpacing(2)
+        group_layout.setContentsMargins(16, 22, 16, 14)
+        group_layout.setSpacing(8)
 
         if tenants:
             for i, name in enumerate(tenants):
                 lbl = QLabel(f"• {name}")
                 lbl.setFont(QFont("Helvetica", 10))
                 lbl.setProperty("role", "row")
-                lbl.setAlignment(Qt.AlignmentFlag.AlignLeft)
+                lbl.setWordWrap(True)
+                lbl.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
                 group_layout.addWidget(lbl)
         else:
             empty = QLabel(i18n.t("hyra.tenants.empty", file=DEFAULT_TENANT_FILE))
             empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            empty.setWordWrap(True)
             empty.setProperty("role", "muted")
             group_layout.addWidget(empty)
 
@@ -585,7 +591,7 @@ class HyraMainView(QWidget):
     def _create_button_bar(self) -> QHBoxLayout:
         """Skapa knapprad längst ner."""
         layout = FlowLayout()
-        layout.setSpacing(8)
+        layout.setSpacing(12)
 
         pdf_btn = QPushButton(i18n.t("hyra.button.generate"))
         pdf_btn.setMinimumHeight(30)
